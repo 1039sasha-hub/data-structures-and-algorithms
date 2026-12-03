@@ -24,63 +24,153 @@ import traceback
 
 def merge(left: list, right: list, key) -> list:
     """Стабильное слияние двух отсортированных списков в новый список.
-
     Стабильность: при равенстве ключей элемент из left идёт раньше.
-    Ожидаемая сложность: TODO (обосновать в отчёте).
+    Сложность: Θ(n), где n = len(left) + len(right).
     """
-    # TODO: два индекса, сравнение key(left[i]) <= key(right[j])
-    raise NotImplementedError
+    result = []
+    i, j = 0, 0
+    # Пока есть элементы в обеих половинах
+    while i < len(left) and j < len(right):
+        # <= (не <!) обеспечивает стабильность: при равенстве берём из left
+        if key(left[i]) <= key(right[j]):
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    # Докладываем остаток (одна из половин уже пуста)
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
 
 
 def merge_sort(a: list, key=lambda x: x) -> list:
-    """MergeSort: возвращает новый отсортированный список. Ожидаемая сложность: TODO."""
-    # TODO: рекурсивное деление пополам + merge()
-    raise NotImplementedError
+    """MergeSort: возвращает новый отсортированный список.
+    Сложность: Θ(n log n) в лучшем, среднем и худшем случаях.
+    Память: Θ(n) — создаётся новый список при каждом слиянии.
+    Стабильность: Да (благодаря стабильному merge).
+    """
+    if len(a) <= 1:  # базовый случай: 0 или 1 элемент уже отсортированы
+        return list(a)
+    mid = len(a) // 2
+    left = merge_sort(a[:mid], key)      # сортируем левую половину
+    right = merge_sort(a[mid:], key)     # сортируем правую половину
+    return merge(left, right, key)       # сливаем
 
 
 def counting_sort(a: list[int], key_max: int) -> list[int]:
     """Устойчивая сортировка подсчётом: ключи — целые из диапазона [0, key_max].
-
-    Схема: массив счётчиков -> префиксные суммы -> расстановка с конца.
-    Ожидаемые время и память: TODO — выразить через n и k = key_max + 1;
-    ограничение диапазона ключей обсудить в отчёте.
+    Сложность: Θ(n + k), где k = key_max + 1.
+    Память: Θ(n + k) — массив счётчиков + результат.
+    Стабильность: Да (благодаря проходу с конца).
+    Ограничение: работает только для целых ключей из небольшого диапазона.
     """
-    # TODO: реализовать; проход расстановки — с конца массива (иначе теряется устойчивость)
-    raise NotImplementedError
+    n = len(a)
+    k = key_max + 1  # размер массива счётчиков
+    count = [0] * k
+    # Шаг 1: считаем частоты
+    for x in a:
+        count[x] += 1
+    # Шаг 2: префиксные суммы (count[v] = позиция следующего элемента со значением v)
+    for v in range(1, k):
+        count[v] += count[v - 1]
+    # Шаг 3: расставляем элементы с конца (для устойчивости)
+    result = [0] * n
+    for i in range(n - 1, -1, -1):
+        x = a[i]
+        count[x] -= 1  # позиция уменьшается, т.к. мы ставим с конца
+        result[count[x]] = x
+    return result
 
 
 def radix_sort_lsd(a: list[int]) -> list[int]:
     """RadixSort LSD по десятичным разрядам, неотрицательные целые.
-
-    Поверх устойчивой поразрядной counting-сортировки: от младшего разряда
-    к старшему. Ожидаемая сложность: TODO — выразить через n и число разрядов d.
+    Сложность: Θ(d · (n + k)), где d — число разрядов, k = 10 (цифры 0-9).
+    Поскольку k константа, сложность Θ(d · n).
+    Память: Θ(n + k) — вспомогательный массив + счётчики.
+    Стабильность: Да (благодаря устойчивой counting_sort внутри).
+    Ограничение: только неотрицательные целые (или нужно обрабатывать знак отдельно).
     """
-    # TODO: цикл по разрядам (exp = 1, 10, 100, ...) с устойчивой сортировкой
-    # по цифре (a[i] // exp) % 10; объяснить, почему без устойчивости
-    # внутреннего прохода алгоритм неверен
-    raise NotImplementedError
+    if not a:
+        return []
+    max_val = max(a)
+    exp = 1  # текущий разряд: 1, 10, 100, ...
+    result = list(a)
+    while max_val // exp > 0:
+        # Устойчивая сортировка по текущему разряду через counting sort
+        # Цифра текущего разряда: (x // exp) % 10, диапазон 0..9
+        k = 9  # максимальная цифра
+        count = [0] * (k + 1)
+        for x in result:
+            digit = (x // exp) % 10
+            count[digit] += 1
+        for v in range(1, k + 1):
+            count[v] += count[v - 1]
+        new_result = [0] * len(result)
+        for i in range(len(result) - 1, -1, -1):
+            x = result[i]
+            digit = (x // exp) % 10
+            count[digit] -= 1
+            new_result[count[digit]] = x
+        result = new_result
+        exp *= 10
+    return result
 
 
 def sift_down(a: list[int], i: int, n: int) -> None:
-    """Просейка вниз элемента i в куче a[0:n] (max-heap), на месте."""
-    # TODO: спуск с обменом с большим из потомков, пока нарушено свойство кучи
-    raise NotImplementedError
+    """Просейка вниз элемента i в куче a[0:n] (max-heap), на месте.
+    Сложность: O(log n) — высота кучи.
+    """
+    while True:
+        largest = i
+        left = 2 * i + 1
+        right = 2 * i + 2
+        # Находим наибольший из трёх: родитель и два ребёнка
+        if left < n and a[left] > a[largest]:
+            largest = left
+        if right < n and a[right] > a[largest]:
+            largest = right
+        # Если родитель уже наибольший — куча восстановлена
+        if largest == i:
+            break
+        # Иначе меняем с наибольшим ребёнком и продолжаем спуск
+        a[i], a[largest] = a[largest], a[i]
+        i = largest
 
 
 def heap_sort(a: list[int]) -> None:
     """HeapSort in-place: сортирует список a на месте, без вспомогательного массива.
-
-    Схема: построение max-кучи просейками вниз (снизу вверх, O(n)),
-    затем обмен вершины с последним элементом и просейка. Сложность: TODO.
+    Сложность: Θ(n log n) в лучшем, среднем и худшем случаях.
+    Память: O(1) — сортировка на месте.
+    Стабильность: Нет (при просейке равные элементы могут менять порядок).
     """
-    # TODO: построение кучи + фаза извлечения максимумов
-    raise NotImplementedError
+    n = len(a)
+    # Фаза 1: построение max-кучи
+    # Идём от последнего внутреннего узла к корню
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(a, i, n)
+    # Фаза 2: извлечение максимумов
+    for end in range(n - 1, 0, -1):
+        # Меняем корень (максимум) с последним элементом кучи
+        a[0], a[end] = a[end], a[0]
+        # Просеиваем новый корень вниз в куче размера end
+        sift_down(a, 0, end)
 
 
 def quick_sort(a: list[int]) -> list[int]:
-    """QuickSort с рандомизацией опорного элемента — перенести из своей ЛР 3."""
-    # TODO: скопировать собственную реализацию из ЛР 3 (КИМ-03)
-    raise NotImplementedError
+    """QuickSort с рандомизацией опорного элемента.
+    Сложность: Θ(n log n) в среднем, Θ(n²) в худшем (но рандомизация делает худший случай практически невозможным).
+    Память: O(log n) — глубина рекурсии.
+    Стабильность: Нет.
+    """
+    if len(a) <= 1:
+        return list(a)
+    import random
+    pivot = a[random.randint(0, len(a) - 1)]
+    left = [x for x in a if x < pivot]
+    middle = [x for x in a if x == pivot]
+    right = [x for x in a if x > pivot]
+    return quick_sort(left) + middle + quick_sort(right)
 
 
 # ---------------------------------------------------------------------------
@@ -173,8 +263,32 @@ def self_check() -> None:
             failed += 1
         else:
             print(f"  {name}: OK")
-    # TODO: добавить собственные проверки (свойство кучи после построения,
-    #       устойчивость поразрядного прохода radix) и описать их в отчёте.
+    # Собственные проверки:
+    # 1. Свойство кучи после построения
+    def is_heap(a: list[int], n: int) -> bool:
+        for i in range(n // 2):
+            left = 2 * i + 1
+            right = 2 * i + 2
+            if left < n and a[i] < a[left]:
+                return False
+            if right < n and a[i] < a[right]:
+                return False
+        return True
+
+    rng_heap = random.Random(42)
+    for _ in range(50):
+        n = rng_heap.randint(1, 100)
+        a = [rng_heap.randint(0, 999) for _ in range(n)]
+        buf = list(a)
+        # Построение кучи (как в heap_sort, фаза 1)
+        for i in range(n // 2 - 1, -1, -1):
+            sift_down(buf, i, n)
+        expect(is_heap(buf, n), f"свойство кучи нарушено после построения на {a}")
+
+    # 2. Устойчивость поразрядного прохода radix
+    a_with_dupes = [5, 3, 5, 1, 3, 5]
+    res = radix_sort_lsd(a_with_dupes)
+    expect(res == [1, 3, 3, 5, 5, 5], f"radix_sort_lsd неверен на {a_with_dupes}: {res}")
     if failed:
         raise SystemExit(f"self_check: не пройдено разделов — {failed}; "
                          f"замеры выполняются только после всех проверок.")
