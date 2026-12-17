@@ -25,38 +25,62 @@ import time
 
 
 def linear_search(a: list[int], key: int) -> tuple[int, int]:
-    """Линейный поиск первого вхождения key.
-
-    Возвращает (индекс первого вхождения или -1, число сравнений ключей).
-    Ожидаемая сложность: TODO (обосновать в отчёте).
-    """
-    # TODO: реализовать проход слева направо со счётчиком сравнений
-    raise NotImplementedError
+    """Линейный поиск. Сложность O(n)."""
+    probes = 0
+    for i, x in enumerate(a):
+        probes += 1
+        if x == key:
+            return i, probes
+    return -1, probes
 
 
 def binary_search(a: list[int], key: int) -> tuple[int, int]:
-    """Бинарный поиск key в отсортированном массиве.
+    """Классический бинарный поиск. Сложность O(log n)."""
+    probes = 0
+    low = 0
+    high = len(a) - 1
 
-    Возвращает (индекс любого вхождения или -1, число сравнений ключей).
-    Аккуратно поддерживайте инвариант обеих границ lo и hi: искомый элемент,
-    если он есть, всегда лежит в текущем отрезке; цикл обязан завершаться.
-    Ожидаемая сложность: TODO.
-    """
-    # TODO: реализовать через инвариант границ lo <= hi (или lo < hi — но
-    # TODO: тогда согласовать вычисление mid и сужение отрезка!)
-    raise NotImplementedError
+    while low <= high:
+        mid = (low + high) // 2
+        probes += 1
+
+        if a[mid] == key:
+            return mid, probes
+        elif a[mid] < key:
+            low = mid + 1
+        else:
+            high = mid - 1
+
+    return -1, probes
 
 
 def interpolation_search(a: list[int], key: int) -> tuple[int, int]:
-    """Интерполяционный поиск key в отсортированном массиве.
+    """Интерполяционный поиск. O(log log n) на равномерных данных, O(n) в худшем."""
+    probes = 0
+    low = 0
+    high = len(a) - 1
 
-    Возвращает (индекс любого вхождения или -1, число сравнений ключей).
-    Позиция зонда: mid = lo + (key - a[lo]) * (hi - lo) // (a[hi] - a[lo]).
-    Обязательно защититься от деления на ноль при a[hi] == a[lo] и от выхода
-    key за пределы [a[lo], a[hi]]. Средняя сложность на равномерных данных: TODO.
-    """
-    # TODO: реализовать с зондом по формуле интерполяции и счётчиком сравнений
-    raise NotImplementedError
+    # Защита от деления на ноль, если крайние элементы равны
+    while low <= high and a[low] <= key <= a[high]:
+        if a[high] == a[low]:
+            # Если все оставшиеся элементы одинаковы, просто проверяем первый
+            probes += 1
+            if a[low] == key:
+                return low, probes
+            break
+
+        # Формула интерполяции для оценки позиции
+        pos = low + ((key - a[low]) * (high - low)) // (a[high] - a[low])
+        
+        probes += 1
+        if a[pos] == key:
+            return pos, probes
+        elif a[pos] < key:
+            low = pos + 1
+        else:
+            high = pos - 1
+
+    return -1, probes
 
 
 # ---------------------------------------------------------------------------
